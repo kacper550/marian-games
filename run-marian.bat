@@ -1,0 +1,2 @@
+python mario.PY
+pause
