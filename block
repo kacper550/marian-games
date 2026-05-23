@@ -1,0 +1,106 @@
+import pygame
+import sys
+
+pygame.init()
+
+WIDTH, HEIGHT = 800, 400
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Geometry Dash Clone")
+
+clock = pygame.time.Clock()
+
+# Kolory (styl GD)
+BG = (20, 20, 30)
+GROUND = (50, 50, 70)
+PLAYER_COLOR = (0, 255, 255)
+SPIKE_COLOR = (255, 50, 50)
+
+# Gracz (kostka)
+player = pygame.Rect(100, 300, 30, 30)
+vel_y = 0
+gravity = 0.6
+jump_power = -12
+on_ground = False
+
+# Świat
+ground_y = 330
+speed = 5
+
+# Przeszkody (kolce)
+spikes = [
+    pygame.Rect(600, ground_y - 30, 30, 30),
+    pygame.Rect(900, ground_y - 30, 30, 30),
+    pygame.Rect(1200, ground_y - 30, 30, 30),
+]
+
+# Platformy
+platforms = [
+    pygame.Rect(800, 260, 120, 20),
+    pygame.Rect(1100, 220, 120, 20),
+]
+
+running = True
+while running:
+    screen.fill(BG)
+
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            sys.exit()
+
+        if event.type == pygame.KEYDOWN:
+            if event.key in (pygame.K_SPACE, pygame.K_w):
+                if on_ground:
+                    vel_y = jump_power
+
+    # AUTO-BIEG
+    player.x = 100  # stoi w miejscu, świat się rusza
+
+    # GRAWITACJA
+    vel_y += gravity
+    player.y += vel_y
+    on_ground = False
+
+    # PODŁOGA
+    if player.bottom >= ground_y:
+        player.bottom = ground_y
+        vel_y = 0
+        on_ground = True
+
+    # PLATFORMY
+    for p in platforms:
+        p.x -= speed
+        pygame.draw.rect(screen, GROUND, p)
+
+        if player.colliderect(p) and vel_y > 0:
+            player.bottom = p.top
+            vel_y = 0
+            on_ground = True
+
+    # KOLCE
+    for spike in spikes:
+        spike.x -= speed
+
+        pygame.draw.polygon(screen, SPIKE_COLOR, [
+            (spike.x, spike.bottom),
+            (spike.x + spike.width // 2, spike.top),
+            (spike.x + spike.width, spike.bottom)
+        ])
+
+        if player.colliderect(spike):
+            print("Game Over")
+            running = False
+
+    # RESET PRZESZKÓD (loop poziomu)
+    for obj in spikes + platforms:
+        if obj.right < 0:
+            obj.x += 1200
+
+    # RYSOWANIE
+    pygame.draw.rect(screen, GROUND, (0, ground_y, WIDTH, HEIGHT-ground_y))
+    pygame.draw.rect(screen, PLAYER_COLOR, player)
+
+    pygame.display.update()
+    clock.tick(60)
+
+pygame.quit()

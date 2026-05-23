@@ -1,0 +1,2 @@
+python skrypt.PY
+pause
